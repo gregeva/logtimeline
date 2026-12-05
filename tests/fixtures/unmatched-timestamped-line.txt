@@ -1,0 +1,5 @@
+2026-08-24 10:00:00,001 INFO  [main] wt.method.server.startup  - Starting MethodServer
+2026-08-24 10:00:01,002 ERROR [ajp-nio-8010-exec-1] com.example.ui.LinkHelper user01 - Unable to find attribute
+	at com.example.ui.LinkHelper.find(LinkHelper.java:42)
+2026-08-24 10:00:02,003 a dated line in no layout ltl reads
+2026-08-24 10:00:04,005 WARN  [main] com.example.Other  - a warning

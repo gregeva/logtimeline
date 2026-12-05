@@ -1,0 +1,6 @@
+2026-08-24 10:00:00,001 INFO  [main] wt.method.server.startup  - Starting MethodServer
+2026-08-24 10:00:01,002 ERROR [ajp-nio-8010-exec-1] com.example.ui.LinkHelper user01 - Unable to find attribute
+2026-08-24 10:00:02,003 ERROR [DataSource Task Executor-1] class com.example.builders.DataUtility user01 - getDataValue(): Error
+2026-08-24 10:00:03,004 ERROR [DataSource Task Executor-2] class com.example.builders.DataUtility user01 - getDataValue(): Error
+2026-08-24 10:00:04,005 WARN  [main] com.example.Other  - a warning
+2026-08-24 10:00:05,006 ERROR [DataSource Task Executor-3] class com.example.builders.DataUtility  - getDataValue(): Error without a user

@@ -1268,8 +1268,10 @@ scenario_windchill_method_server() {
 2025-07-18 04:46:41,354 INFO  [main] wt.method.server.startup  - Starting BackgroundMethodServer
 2025-07-18 08:19:31,762 ERROR [ActiveMQ Session Task-3] com.ptc.windchill.esi.txn.ESITransactionUtility wcadmin - Exception while fetching a transaction from the input parameters. (wt.federation.federationResource/109) wt.util.WTException: Unable to find target object "OR:wt.part.WTPart:123456789".
 2025-07-18 04:52:55,260 WARN  [JMX Monitor ThreadGroup<main> Executor Pool [Thread-21]] wt.jmx.notif.methodContextGauge  - Time=2025-07-18 04:52:55.257 +0000, Name=MethodContextsGaugeNotifier
+2026-08-24 10:00:02,003 ERROR [DataSource Task Executor-1] class com.example.builders.DataUtility user01 - getDataValue(): Error
+2026-08-24 10:00:05,006 ERROR [DataSource Task Executor-3] class com.example.builders.DataUtility  - getDataValue(): Error
 EOF
-    assert_registry_sample_scenario "$log" windchill_method_server 17 3
+    assert_registry_sample_scenario "$log" windchill_method_server 17 5
 }
 
 scenario_scan_telemetry() {
@@ -2380,6 +2382,43 @@ scenario_windchill_method_server_renamed() {
         contract 'features/log-format-registry.md section Drop 1.5 D44/D45 (a missing name signal withholds, never contradicts)'
 }
 
+# Method-server lines whose logger is written `class <name>`, with a user and
+# with the user slot empty, beside lines in the usual shape
+# (features/682-method-server-class-logger.md D1, AC3): every line is read,
+# none is left unmatched, and the four ERROR lines are the run's failures
+# under the default rule. -V filter-summary adds lines_read.
+scenario_windchill_method_server_class_logger() {
+    current_scenario="windchill-method-server-class-logger"
+    echo "[$current_scenario]"
+    local log; stage_fixture windchill-method-server-class-logger.txt MethodServer-2608240000-1000-log4j.log || return 0; log="$staged_path"
+    local out; out=$(run_format_detection "$log" -V filter-summary); check_run "$out"
+    local contract='features/682-method-server-class-logger.md D1, AC3'
+    assert_line "$out" pattern '^  format: windchill_method_server$' \
+        asserts 'A file holding class-written loggers binds the method-server format' \
+        produced_by 'read_and_process_logs() in ltl; registry entry mt17 in format_registry_specs()' \
+        contract "$contract"
+    assert_line "$out" pattern '^lines_read: 6$' \
+        asserts 'All six lines are read' \
+        produced_by 'emit_filter_summary_verbose() in ltl' \
+        contract "$contract"
+    assert_line "$out" pattern '^  matched_lines: 6$' \
+        asserts 'The three lines whose logger is written class <name>, one of them with no user, match the format like the other three' \
+        produced_by 'emit_format_detection_verbose() in ltl (per-file matched_lines field)' \
+        contract "$contract"
+    assert_line "$out" pattern '^  unmatched_lines: 0$' \
+        asserts 'No line of the file is left unmatched' \
+        produced_by 'emit_format_detection_verbose() in ltl (per-file unmatched_lines field)' \
+        contract "$contract"
+    assert_line "$out" pattern '^lines_included: 6$' \
+        asserts 'All six lines are included' \
+        produced_by 'emit_filter_summary_verbose() in ltl' \
+        contract "$contract"
+    assert_line "$out" pattern '^failures: 4$' \
+        asserts 'The four ERROR lines, three of them written with class, are counted under their level: the default rule classifies each ERROR line as a failure' \
+        produced_by 'emit_format_detection_verbose() in ltl (classification sub-section, failures)' \
+        contract "$contract; the default failure rule in format_classification_resolve()"
+}
+
 scenario_variant_mixed_legend() {
     current_scenario="variant-mixed-legend"
     echo "[$current_scenario]"
@@ -3026,6 +3065,7 @@ scenario_register tomcat9-ms \
                   windchill-method-server-rolled \
                   windchill-method-server-bare \
                   windchill-method-server-renamed \
+                  windchill-method-server-class-logger \
                   variant-mixed-legend \
                   wgm-client \
                   wgm-filename-family \
@@ -3104,6 +3144,7 @@ while read -r _scenario; do
         windchill-method-server-rolled         ) scenario_windchill_method_server_rolled ;;
         windchill-method-server-bare           ) scenario_windchill_method_server_bare ;;
         windchill-method-server-renamed        ) scenario_windchill_method_server_renamed ;;
+        windchill-method-server-class-logger   ) scenario_windchill_method_server_class_logger ;;
         variant-mixed-legend                   ) scenario_variant_mixed_legend ;;
         wgm-client                             ) scenario_windchill_workgroup_manager ;;
         wgm-filename-family                    ) scenario_wgm_filename_family ;;

@@ -484,8 +484,8 @@ file's precision evidence (`features/615-csv-registry-entry.md` D16, D17).
 file's kind, the documented forms of an option value); its **date** exists,
 resolved once per distinct date by the one resolver on the date cache's miss,
 which returns undef instead of dying. Nothing else calls the time library on
-user input. A shape not accepted is a line not matched, silently. A date that
-cannot exist has one outcome per place:
+user input. A line no format's shape accepts is not matched, and is reported
+once per run when it begins with a timestamp; a continuation line stays silent. A date that cannot exist has one outcome per place:
 
 1. **A line (scanned or CSV).** Under an ISO layout, a component out of range
    (month > 12, day > 31) is first a line of evidence for the date-layout
@@ -525,12 +525,12 @@ mitigation note).
 - `csv_block_src` :: `substr($timestamp_str, 16, 0) = ':00' unless defined $1;` (a CSV timestamp, quoted or not, with or without seconds)
 - `csv_block_for_file` :: `{ 13 => 'ms', 16 => 'us', 19 => 'ns' }->{ length $1 }` (an epoch's unit from its digit count)
 - `format_timestamp_src` :: `if (defined \$midnight) {` (every scanned layout and the CSV block: the date step)
-- `format_timestamp_src` :: `\$timestamp_impossible_lines{\$format_current_file}{'$slug'}++ unless \$format_scan_validating;` (not matched, counted)
+- `format_timestamp_src` :: `\$timestamp_impossible_lines{\$format_current_file}{'$slug'}++, \$format_shape_rejected = 1 unless \$format_scan_validating;` (not matched, counted; a shape accepted, never in the next count)
 - `format_probe_signal` :: `return -1 if $kind eq 'impossible_date'` (the layout signal; a held line while the first decision is pending)
 - `csv_validate_block` :: `if (!defined $ok) { $verdict = 'date'; last; }` (an impossible sampled row is the day-first retry's date failure)
 - `defer_timestamp_impossible_notes` :: `" lines of the $slug format were not matched because their date cannot exist under its date layout$hint\n"` (once per run, per format, the count out of the format's lines)
 
-**Owning record.** `features/611-timestamp-acceptance.md` § 5;
+**Owning record.** `features/611-timestamp-acceptance.md` § 5; `features/682-method-server-class-logger.md` D2, D3;
 `features/log-format-registry.md` D52 as amended 2026-09-30 (not matched, no
 per-file note, the layout signal kept); `features/640-csv-unplaced-rows-silent.md`
 D1 (a line without a parsable timestamp is not matched, silently; messages are

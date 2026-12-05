@@ -51,3 +51,4 @@ gc-time-uptime-jdk21.txt	gc.log	the same JDK 21 run and line ranges, decorated w
 gc-time-level-jdk21.txt	gc.log	the same JDK 21 run and line ranges, decorated with time and level	binds java_gc_g1_time_level; CSV parity with its tagged twin
 gc-time-pid-jdk21.txt	gc.log	the same JDK 21 run and line ranges, decorated with time and process id	binds java_gc_g1_time_pid; CSV parity with its tagged twin
 gc-time-crlf-jdk21.txt	gc.log	gc-time-jdk21.txt with CR LF line endings, as the JVM writes them on Windows	CRLF reads as LF: binds java_gc_g1_time; CSV parity with the LF tagged twin
+windchill-method-server-class-logger.txt	MethodServer-2608240000-1000-log4j.log	Synthetic Windchill Method Server log4j lines (placeholders): three whose logger is written class <name>, one of them with an empty user slot, beside three in the usual shape	every line is read with the class name as its logger; four ERROR lines (features/682-method-server-class-logger.md AC3)

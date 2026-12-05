@@ -332,6 +332,9 @@ scenario_register unmatched \
                   highlight \
                   combined-causes \
                   impossible-date \
+                  timestamped-unmatched \
+                  continuation-unmatched \
+                  gc-unread-lines \
                   time-window-forms \
                   summary-table-unchanged
 scenario_parse_args "$@"
@@ -450,6 +453,8 @@ cause_scenario combined-causes "$FIXTURES/http-status-families.txt" \
 
 # --- the run summary table is unchanged: no accounting row is added ---
 
+TIMESTAMPED_CONTRACT='features/682-method-server-class-logger.md D2, D3 and the notice wording; features/503-yaml-aggregate-export.md section -V filter-summary section contract (lines_unmatched_timestamped)'
+
 # --- unmatched: a line whose date cannot exist, on every per-line arm ---
 # The scanned ISO arm (month 13 and 30 February), the Apache common log date
 # (31 June), the asctime date (30 February) in one run, then a CSV row dated
@@ -488,6 +493,14 @@ if scenario_wanted impossible-date; then
             asserts 'No note per line or per file, and no line is kept at the previous line time' \
             produced_by 'format_probe_signal() in ltl' \
             contract 'features/log-format-registry.md D52 as amended 2026-09-30; features/611-timestamp-acceptance.md C5'
+        assert_line "$out" pattern '^lines_unmatched_timestamped: 0$' \
+            asserts 'A line whose date cannot exist matched its format shape before it was rejected, so it is not among the lines no format matched, though it begins with a timestamp' \
+            produced_by 'the shape-rejected mark the impossible-date branch sets, read at the no-match site of read_and_process_logs() in ltl' \
+            contract "$TIMESTAMPED_CONTRACT"
+        assert_absent "$out.notices" pattern '^line-not-matched ' \
+            asserts 'The lines whose date cannot exist are reported by their own notice only' \
+            produced_by 'the line-not-matched producer in read_and_process_logs() in ltl' \
+            contract "$TIMESTAMPED_CONTRACT"
     else
         skip_checks
     fi
@@ -508,6 +521,57 @@ if scenario_wanted impossible-date; then
     else
         current_scenario=impossible-date-csv skip_checks
     fi
+fi
+
+# --- unmatched lines that begin with a timestamp (D2, D3) ---
+# unmatched-timestamped-line.txt: four method-server lines, one tab-led
+# stack frame (line 3) and one dated line in no layout ltl reads (line 4).
+cause_scenario timestamped-unmatched "$FIXTURES/unmatched-timestamped-line.txt" \
+    lines_unmatched_timestamped 1 \
+    'The dated line in no known layout is the one unmatched line that begins with a timestamp; the stack frame is unmatched and not counted here'
+if scenario_wanted timestamped-unmatched && run_ok timestamped-unmatched; then
+    out="$TMP_DIR/timestamped-unmatched.out"
+    assert_line "$out" pattern '^lines_unmatched: 2$' \
+        asserts 'Both the dated line and the stack frame are unmatched' \
+        produced_by "$PRODUCER" contract "$CONTRACT"
+    assert_equal "one line-not-matched notice" "$(notice_kind_count "$out" line-not-matched)" 1 \
+        asserts 'The run raises one notice for the dated line no format matched' \
+        produced_by 'the line-not-matched producer in read_and_process_logs() in ltl' \
+        contract "$TIMESTAMPED_CONTRACT"
+    assert_line "$out.notices" pattern '^line-not-matched \| - \| 1 line begins with a timestamp but matches no format, so it is not included \| [^|]*unmatched-timestamped-line\.txt \(first at line 4\) \| -$' \
+        asserts 'The notice states the count once and names the file and its first such line; one file, so no per-file count; no remedy' \
+        produced_by 'the line-not-matched producer in read_and_process_logs() in ltl' \
+        contract "$TIMESTAMPED_CONTRACT"
+fi
+
+# The committed method-server fixture: 21 records and 30 continuation lines,
+# none of which begins with a timestamp.
+cause_scenario continuation-unmatched "$FIXTURES/format-detection/windchill-method-server.txt" \
+    lines_unmatched_timestamped 0 \
+    'Continuation lines (stack frames, Caused by:, property dumps, blank lines) carry no timestamp and are not counted'
+if scenario_wanted continuation-unmatched && run_ok continuation-unmatched; then
+    out="$TMP_DIR/continuation-unmatched.out"
+    assert_line "$out" pattern '^lines_unmatched: 30$' \
+        asserts 'The 30 continuation lines are unmatched' \
+        produced_by "$PRODUCER" contract "$CONTRACT"
+    assert_absent "$out.notices" pattern '^line-not-matched ' \
+        asserts 'A file whose only unmatched lines are continuation lines raises no line-not-matched notice' \
+        produced_by 'the line-not-matched producer in read_and_process_logs() in ltl' \
+        contract "$TIMESTAMPED_CONTRACT"
+fi
+
+# gc-concurrent-cycle.txt: four pause lines and two concurrent cycles, each
+# written as a start and an end line (lines 3, 6, 7, 8), which the G1
+# format leaves unread on purpose.
+cause_scenario gc-unread-lines "$FIXTURES/gc-concurrent-cycle.txt" \
+    lines_unmatched_timestamped 4 \
+    'The four concurrent-cycle lines begin with a timestamp and no format reads them'
+if scenario_wanted gc-unread-lines && run_ok gc-unread-lines; then
+    out="$TMP_DIR/gc-unread-lines.out"
+    assert_line "$out.notices" pattern '^line-not-matched \| - \| 4 lines begin with a timestamp but match no format, so they are not included \| [^|]*gc-concurrent-cycle\.txt \(first at line 3\) \| -$' \
+        asserts 'A GC log raises the notice for the lines its format leaves unread on purpose' \
+        produced_by 'the line-not-matched producer in read_and_process_logs() in ltl' \
+        contract "$TIMESTAMPED_CONTRACT; features/382-gc-log-g1-format-coverage.md D41"
 fi
 
 # --- time window: the accepted forms of a bound, and a bound in none of them ---
