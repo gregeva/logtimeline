@@ -7,7 +7,7 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 ## Status
 
 Specification. The surfaces' contracts are confirmed (architect, 2026-12-05);
-D1 and D2 are locked; the measurement under Open items comes next, then the acceptance criteria.
+D1, D2 and D3 are locked; the acceptance criteria are next.
 
 ## Requirement
 
@@ -45,6 +45,25 @@ matched by no format should be reported, so a count that leaves them out says so
   no notice); there another format takes the line and it is excluded rather than
   counted as unmatched.
 
+## Where D2's notice would fire (measured 2026-12-05, current code)
+
+A scan applying every registry pattern to the corpus and counting the unmatched
+lines that begin with an ISO date-time (optionally bracketed) or a bracketed
+asctime, the `class` lines the D1 fix absorbs counted apart:
+
+| Log family | Files | Files where it fires | Timestamp-led unmatched lines |
+|---|---|---|---|
+| GC logs, `GC/` | 46 | 46 | 1,077,525, exactly the concurrent-cycle lines (#382 D41) |
+| GC logs in the environment sets | 33 | 33 | 3,259,753 of 3,512,538 lines (heap, phase, worker lines) |
+| ServerManager logs in the sets | 93 | 93 | 255,291 (no format reads them: #675) |
+| Method server, `MethodServer/` and the sets | 731 | 1 (a GC file in that directory) | 0 once the D1 fix lands; 187,968 `class` lines before it |
+| ThingWorx, WGM, access logs, mod_jk | about 630, sampled | 0 | 0 |
+| A metrics CSV read without `-udm` | 1 | 1 | 118 of 119 lines (confirmed in `ltl`: `lines_unmatched: 119`, format `-`) |
+
+Digit-led lines that are not a date (an access request opening with an IP
+address) do not begin with a timestamp. The scan does not apply the read path's
+guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
+
 ## Decisions
 
 - **D1 — The logger of a `class <name>` line is the class name (architect,
@@ -72,10 +91,20 @@ matched by no format should be reported, so a count that leaves them out says so
   is lost. Rejected: no notice (a later unrecognised line shape would again be
   dropped silently); a notice on every unmatched line (noise).
 
+- **D3 — The notice is shown on GC logs as well (architect, 2026-12-05).** D2's
+  notice counts every unmatched line that begins with a timestamp, whatever the
+  file's format, including the lines a GC format leaves unread on purpose (the
+  concurrent-cycle lines, `features/382-gc-log-g1-format-coverage.md` D41: "Concurrent-cycle
+  lines are deliberately not recognized", and the heap, phase and worker lines).
+  Rationale: the notice is accurate there, and it tells the analyst that a large
+  part of the GC log is not processed. Rejected: a per-format declaration of
+  reading every timestamped line or only selected events; a per-format list of
+  the shapes left out on purpose. D41 is unchanged: those lines stay unread, and
+  are now reported as not counted.
+
 ## Open items
 
-- How often D2's notice fires across the corpus, measured before the
-  acceptance criteria are agreed.
+- None open; the acceptance criteria are next.
 
 ## Acceptance criteria
 
