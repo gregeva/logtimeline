@@ -6,10 +6,8 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 
 ## Status
 
-Implementation. Drops 1 (the method server entry reads a logger written `class <name>`, D1)
-and 2 (the count of lines no format matched that begin with a timestamp, and its
-notice, D2, D3) are done on branch `682-method-server-class-logger`; drop 3
-(fixtures, harness scenarios, documentation) is next.
+Implementation. Drops 1 to 3 are done on branch `682-method-server-class-logger`; the
+completion gate is next.
 
 ## Requirement
 
@@ -103,6 +101,18 @@ guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
   `validate-filter-summary.sh` (146) and the GC and method server scenarios of
   `validate-format-detection.sh` (132) pass. Cost: 0.56 s to 0.59 s on a script
   error log with 84,533 unmatched continuation lines.
+- **Drop 3, acce29e8 and 4195a4df.** Scenarios: `windchill-method-server-class-logger`
+  in `tests/validate-format-detection.sh` (AC3; the ERROR count read as
+  `failures: 4`, no `-V` section carrying per-level counts); `timestamped-unmatched`
+  (AC4), `continuation-unmatched` (AC5) and `gc-unread-lines` (AC6, a new GC
+  fixture of four pause and four concurrent-cycle lines) in
+  `tests/validate-filter-summary.sh`, and two assertions added to its
+  `impossible-date` scenario (the new key 0, no `line-not-matched`). Each fails
+  against the release `ltl` or a copy broken for it. Documentation:
+  `docs/architecture-patterns.md` § Timestamp acceptance, `docs/usage.md`,
+  `--help formats`, `tests/HARNESS-DESIGN.md`'s `filter-summary` entry.
+  `validate-filter-summary.sh` (175), `validate-format-detection.sh` (478),
+  `validate-help-content.sh` (114) and `validate-help-layout.sh` (6) pass.
 
 ## Decisions
 
@@ -159,26 +169,29 @@ Agreed by the architect, 2026-12-05.
       records as before, and the committed method server fixture still reads 21
       matched and 30 unmatched lines. Read from the existing method server
       scenarios of `tests/validate-format-detection.sh`.
-- [ ] **AC3** (assertable). The issue's five lines plus a `class` line with no
+- [x] **AC3** (assertable). The issue's five lines plus a `class` line with no
       user give `LINES READ 6`, `LINES INCLUDED 6`, ERROR 4 and 0 unmatched lines.
       A new fixture; read from `-V format-detection` and `-V filter-summary`.
-- [ ] **AC4** (assertable). A file with one line that begins with a timestamp
+- [x] **AC4** (assertable). A file with one line that begins with a timestamp
       and that no format matches raises one notice (D2), and a new count of such
       lines reads 1. Read from `-V notices` and `-V filter-summary`; a new scenario
       in `tests/validate-filter-summary.sh`.
-- [ ] **AC5** (assertable). A file whose only unmatched lines are continuation
+- [x] **AC5** (assertable). A file whose only unmatched lines are continuation
       lines raises no such notice, and the new count reads 0. The method server
       fixture, same harness.
-- [ ] **AC6** (assertable). A GC log raises the notice, counting its
+- [x] **AC6** (assertable). A GC log raises the notice, counting its
       concurrent-cycle lines (D3). A GC fixture, same harness.
 - [x] **AC7** (unassertable in a harness: `logs/` is untracked; proven by the
       developer's runs before and after, recorded here). On the two-node,
       two-week Windchill set on JDK 17, 24 August's ERROR count goes from 19,844
       to 48,016.
-- [ ] **AC8** (assertable by reading). `docs/architecture-patterns.md` § Timestamp
+- [x] **AC8** (assertable by reading). `docs/architecture-patterns.md` § Timestamp
       acceptance no longer states that a shape not accepted is a line not matched
       silently; `docs/notice-surfaces.md` lists the new notice; `docs/usage.md`
-      describes it.
+      describes it. `docs/notice-surfaces.md` holds no per-kind list; the
+      shipped notices are listed in `features/412-notice-surfaces.md` § Inventory
+      of current notices, row 37, and the harness copy is the kind list of
+      `tests/validate-notices.sh`.
 
 ### The notice's wording (architect, 2026-12-05)
 
