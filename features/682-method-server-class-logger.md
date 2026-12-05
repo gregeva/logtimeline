@@ -7,7 +7,7 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 ## Status
 
 Specification. The surfaces' contracts are confirmed (architect, 2026-12-05);
-D1 is locked; the open items below come next, then the acceptance criteria.
+D1 and D2 are locked; the measurement under Open items comes next, then the acceptance criteria.
 
 ## Requirement
 
@@ -59,12 +59,23 @@ matched by no format should be reported, so a count that leaves them out says so
   class name as its logger. #771 takes this issue and this record as its
   reference.
 
+- **D2 — Unmatched lines that begin with a timestamp are reported in a notice
+  (architect, 2026-12-05).** A line read that no format matched and that begins
+  with a timestamp is counted, and the run reports the count in a notice in its
+  normal output, so a total that leaves such lines out says so. Lines with no
+  leading timestamp, such as the stack-trace frames and `Caused by:` lines that
+  continue a record, are not counted by it: they are unmatched by design
+  (`features/396-windchill-method-server-log4j-format.md` § Continuation lines:
+  "they are counted as unmatched lines"), 12% to 98% of a method server file, and
+  a notice on them would fire on nearly every run. Rationale: it reports the loss
+  this issue found, a dated line dropped silently, without firing where nothing
+  is lost. Rejected: no notice (a later unrecognised line shape would again be
+  dropped silently); a notice on every unmatched line (noise).
+
 ## Open items
 
-- Whether #682 adds a notice for lines no format matched, and if so which lines it
-  counts: every unmatched line, or only timestamp-led lines no format matched.
-  Continuation lines are unmatched by design (`features/396-windchill-method-server-log4j-format.md`
-  § Continuation lines: "they are counted as unmatched lines").
+- How often D2's notice fires across the corpus, measured before the
+  acceptance criteria are agreed.
 
 ## Acceptance criteria
 
