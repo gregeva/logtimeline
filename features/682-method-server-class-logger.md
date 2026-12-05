@@ -144,9 +144,19 @@ Agreed by the architect, 2026-12-05.
 
 Category data anomaly; one evidence line per file; no remedy. The lines are
 counted in `LINES READ`, so the statement says they are not included, never that
-they are not counted:
+they are not counted. The count is stated once: an evidence line names the file
+and the first such line, and carries the file's own count only when the notice
+covers more than one file:
 
 ```
 118 lines begin with a timestamp but match no format, so they are not included
-  connection-server-custom-metrics.csv (118 lines, first at line 2)
+  connection-server-custom-metrics.csv (first at line 2)
+```
+
+Covering two files:
+
+```
+130 lines begin with a timestamp but match no format, so they are not included
+  gc-a.log (100 lines, first at line 12)
+  gc-b.log (30 lines, first at line 4)
 ```
