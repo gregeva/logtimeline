@@ -7,7 +7,7 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 ## Status
 
 Specification. The surfaces' contracts are confirmed (architect, 2026-12-05);
-D1, D2 and D3 are locked; the acceptance criteria are next.
+D1, D2 and D3 are locked; the acceptance criteria and the notice's wording are agreed; the implementation plan is next.
 
 ## Requirement
 
@@ -108,4 +108,45 @@ guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
 
 ## Acceptance criteria
 
-To be agreed before code.
+Agreed by the architect, 2026-12-05.
+
+- [ ] **AC1** (assertable). A method server line whose logger is written
+      `class <name>`, with a user and without one, is read with its level, the
+      logger as the class name without `class` (D1), the user (or the empty
+      string) and the message. Read from the entry's own samples and expected
+      records (the load-time gate) and `tests/validate-format-detection.sh`.
+- [ ] **AC2** (assertable). The entry's existing sample lines give the same
+      records as before, and the committed method server fixture still reads 21
+      matched and 30 unmatched lines. Read from the existing method server
+      scenarios of `tests/validate-format-detection.sh`.
+- [ ] **AC3** (assertable). The issue's five lines plus a `class` line with no
+      user give `LINES READ 6`, `LINES INCLUDED 6`, ERROR 4 and 0 unmatched lines.
+      A new fixture; read from `-V format-detection` and `-V filter-summary`.
+- [ ] **AC4** (assertable). A file with one line that begins with a timestamp
+      and that no format matches raises one notice (D2), and a new count of such
+      lines reads 1. Read from `-V notices` and `-V filter-summary`; a new scenario
+      in `tests/validate-filter-summary.sh`.
+- [ ] **AC5** (assertable). A file whose only unmatched lines are continuation
+      lines raises no such notice, and the new count reads 0. The method server
+      fixture, same harness.
+- [ ] **AC6** (assertable). A GC log raises the notice, counting its
+      concurrent-cycle lines (D3). A GC fixture, same harness.
+- [ ] **AC7** (unassertable in a harness: `logs/` is untracked; proven by the
+      developer's runs before and after, recorded here). On the two-node,
+      two-week Windchill set on JDK 17, 24 August's ERROR count goes from 19,844
+      to 48,016.
+- [ ] **AC8** (assertable by reading). `docs/architecture-patterns.md` § Timestamp
+      acceptance no longer states that a shape not accepted is a line not matched
+      silently; `docs/notice-surfaces.md` lists the new notice; `docs/usage.md`
+      describes it.
+
+### The notice's wording (architect, 2026-12-05)
+
+Category data anomaly; one evidence line per file; no remedy. The lines are
+counted in `LINES READ`, so the statement says they are not included, never that
+they are not counted:
+
+```
+118 lines begin with a timestamp but match no format, so they are not included
+  connection-server-custom-metrics.csv (118 lines, first at line 2)
+```
