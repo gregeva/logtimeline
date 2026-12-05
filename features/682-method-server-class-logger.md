@@ -6,8 +6,10 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 
 ## Status
 
-Specification. The surfaces' contracts are confirmed (architect, 2026-12-05);
-D1, D2 and D3 are locked; the acceptance criteria and the notice's wording are agreed; the implementation plan is next.
+Implementation. Drop 1 (the method server entry reads a logger written
+`class <name>`, D1) is done at 8c9fdcb4 on branch `682-method-server-class-logger`;
+drop 2 (the count of unmatched lines that begin with a timestamp and its notice,
+D2, D3) is next, then drop 3 (fixtures, harness scenarios, documentation).
 
 ## Requirement
 
@@ -64,6 +66,23 @@ Digit-led lines that are not a date (an access request opening with an IP
 address) do not begin with a timestamp. The scan does not apply the read path's
 guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
 
+## Progress
+
+- **Drop 1, 8c9fdcb4.** The pattern gains an optional `(?:class )?` before the
+  logger capture; D56's lazy thread capture is unchanged. Two samples and their
+  expected records added (a `class` line with a user, one with the slot empty);
+  the three earlier samples unchanged. Measured before (release/0.20.0) and after,
+  from captured `-V`: the issue's five lines plus a `class` line with no user go
+  from 3 included, 3 unmatched, ERROR 1 to 6 included, 0 unmatched, ERROR 4
+  (AC3); the committed method server fixture stays 21 included, 30 unmatched
+  (AC2); three ordinary method server files read identically; on the two-node
+  JDK 17 set's 24 August (28 rolled files), ERROR goes from 19,844 to 48,016 and
+  lines included from 333,500 to 361,672, exactly the 28,172 `class` lines a
+  `grep` counts (AC7). Timing on that day's 2,064,425 lines, three runs each:
+  median 5.18 s before, 5.13 s after. The method server scenarios of
+  `tests/validate-format-detection.sh` pass (27), and the changed scenario fails
+  against the release `ltl`.
+
 ## Decisions
 
 - **D1 — The logger of a `class <name>` line is the class name (architect,
@@ -110,12 +129,12 @@ guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
 
 Agreed by the architect, 2026-12-05.
 
-- [ ] **AC1** (assertable). A method server line whose logger is written
+- [x] **AC1** (assertable). A method server line whose logger is written
       `class <name>`, with a user and without one, is read with its level, the
       logger as the class name without `class` (D1), the user (or the empty
       string) and the message. Read from the entry's own samples and expected
       records (the load-time gate) and `tests/validate-format-detection.sh`.
-- [ ] **AC2** (assertable). The entry's existing sample lines give the same
+- [x] **AC2** (assertable). The entry's existing sample lines give the same
       records as before, and the committed method server fixture still reads 21
       matched and 30 unmatched lines. Read from the existing method server
       scenarios of `tests/validate-format-detection.sh`.
@@ -131,7 +150,7 @@ Agreed by the architect, 2026-12-05.
       fixture, same harness.
 - [ ] **AC6** (assertable). A GC log raises the notice, counting its
       concurrent-cycle lines (D3). A GC fixture, same harness.
-- [ ] **AC7** (unassertable in a harness: `logs/` is untracked; proven by the
+- [x] **AC7** (unassertable in a harness: `logs/` is untracked; proven by the
       developer's runs before and after, recorded here). On the two-node,
       two-week Windchill set on JDK 17, 24 August's ERROR count goes from 19,844
       to 48,016.
