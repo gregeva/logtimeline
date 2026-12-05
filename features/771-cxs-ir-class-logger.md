@@ -8,7 +8,7 @@ Sub-issue of #730 (next-up bug fixes). Owning area: the `connection_server_stand
 
 ## Status
 
-Specification. Acceptance criteria proposed, awaiting the architect's agreement.
+Implementation. Acceptance criteria agreed by the architect (2026-12-06).
 
 ## Requirement
 
@@ -54,7 +54,7 @@ which the architect said holds for #771 too (2026-12-05).
   output before and after is identical apart from source line numbers and timing;
   `cxserver.1-16.log` median 6.35 s before, 6.42 s after, ranges overlapping (3 runs each).
 
-## Acceptance criteria (proposed)
+## Acceptance criteria (agreed by the architect, 2026-12-06)
 
 - [ ] AC1 (assertable): a Connection Server line and an Integration Runtime line whose
   logger is written `class <name>` are read with their level, thread, message and the
