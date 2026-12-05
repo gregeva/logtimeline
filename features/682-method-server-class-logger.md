@@ -6,10 +6,10 @@ Branch `682-method-server-class-logger` from `release/0.20.0`.
 
 ## Status
 
-Implementation. Drop 1 (the method server entry reads a logger written
-`class <name>`, D1) is done at 8c9fdcb4 on branch `682-method-server-class-logger`;
-drop 2 (the count of unmatched lines that begin with a timestamp and its notice,
-D2, D3) is next, then drop 3 (fixtures, harness scenarios, documentation).
+Implementation. Drops 1 (the method server entry reads a logger written `class <name>`, D1)
+and 2 (the count of lines no format matched that begin with a timestamp, and its
+notice, D2, D3) are done on branch `682-method-server-class-logger`; drop 3
+(fixtures, harness scenarios, documentation) is next.
 
 ## Requirement
 
@@ -82,6 +82,27 @@ guards; the counts in `ltl` are confirmed on the GC and method server fixtures.
   median 5.18 s before, 5.13 s after. The method server scenarios of
   `tests/validate-format-detection.sh` pass (27), and the changed scenario fails
   against the release `ltl`.
+- **Drop 2, a6612d41.** "Begins with a timestamp" is one pattern built once with
+  the registry: for every scanned entry whose first capture is its timestamp, the
+  entry's pattern up to the end of that capture, each piece proven on its own
+  entry's samples at load (21 entries, 10 distinct heads). Its coverage equals
+  the measured scan file by file (GC, the sets' GC and ServerManager logs, the
+  metrics CSV; 0 on method server continuation lines). The test runs only where a
+  line reaches the no-match site because no format's shape matched; a line whose
+  shape matched and was rejected afterwards (an impossible date, flagged where
+  that check fires; a confirmed CSV row that cannot be placed, counted at the CSV
+  sites) is not counted (architect, 2026-12-05: these are different conditions,
+  each with its own notice). New `-V filter-summary` key
+  `lines_unmatched_timestamped`; notice kind `line-not-matched`, data anomaly, the
+  evidence naming the path as given on the command line. Measured before and
+  after: the impossible-date fixtures 0 counted and only their `date-cannot-exist`
+  notices; one dated unmatched line 1 (AC4); the method server fixture 0, no
+  notice (AC5); a GC fixture 199 (AC6); a ServerManager file 46; the metrics CSV
+  without `-udm` 118; an access log, the application log and a script error log
+  0, output otherwise identical. `validate-notices.sh` (195),
+  `validate-filter-summary.sh` (146) and the GC and method server scenarios of
+  `validate-format-detection.sh` (132) pass. Cost: 0.56 s to 0.59 s on a script
+  error log with 84,533 unmatched continuation lines.
 
 ## Decisions
 
