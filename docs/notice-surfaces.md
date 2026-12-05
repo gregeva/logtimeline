@@ -19,6 +19,14 @@ anomaly, figure caveat, your options, decision taken for you, runtime
 condition, guidance. The category is how the analyst is told to read the
 notice, and the surfaces present notices by category.
 
+One notice states one condition. Two conditions are two notices, even when
+they concern the same lines or the same file: a date that cannot exist and a
+dated line that no format matched are reported side by side, each under its
+own reason. A run that raises several notices is normal and expected; the
+surfaces exist to present them as a list. A condition is never folded into
+another notice's statement, and a producer never withholds its notice because
+another one is raised (architect, 2026-12-05).
+
 ## The surfaces
 
 Three components, and only three (D5): every moment of the run calls one of
