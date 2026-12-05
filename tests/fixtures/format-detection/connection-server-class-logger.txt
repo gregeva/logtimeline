@@ -1,0 +1,5 @@
+2026-05-30 16:26:44.100 [vert.x-eventloop-thread-2] ERROR class c.t.c.a.AbstractClientEndpoint - Error encountered, closing WebSocket
+2026-05-30 16:26:45.214 [vert.x-eventloop-thread-2] WARN  c.t.c.a.AbstractClientEndpoint - Error encountered, closing WebSocket
+2026-05-30 16:26:46.637 [vert.x-eventloop-thread-2] ERROR class c.t.c.a.AbstractClientEndpoint - Error encountered, closing WebSocket
+2026-05-30 16:26:47.001 [vert.x-eventloop-thread-1] INFO  class c.t.c.a.Other - fine
+2026-05-30 16:26:48.002 [vert.x-eventloop-thread-1] INFO  c.t.c.a.Other - fine

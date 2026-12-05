@@ -3702,11 +3702,16 @@ sub format_registry_specs {
         [ '2025-05-05 00:00:01', 'INFO', 'S.c.t.d.e.DSLScript', '', 'Administrator', 'F0000000-0000-0000-0000-00000000000F', 'platform-1', 'TWEventProcessor-4', 'Executed service durationMs=? result bytes=? count=7', '1024', '42', '0', '1' ],
       ],
       expect_outcomes => [ 2, 0 ] },
+    # ThingWorx Connection Server: Vert.x/logback encoder, thread in brackets,
+    # level padded to five, then the logger. A logger some application
+    # classes write as `class <name>` is read as the class name, the word
+    # `class` matched and not kept (features/682-method-server-class-
+    # logger.md D1, applied here by #771).
     { name => 'mt10', slug => 'connection_server_standard', match_type => 10, scanned => 1, head_class => 'digit',
       variant_group => 'connection_server', variant_default => 1,
       filename => { stem => 'cxserver', index => 'dot_n_dash_n', ext => '.log', placement => 'before',
                     samples => [ 'cxserver.1-16.log', 'cxserver.1.log', 'cxserver.log' ] },
-      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) \[([^\]]*)\] ([^ ]*)\s+([^ ]*) - (.*)',
+      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) \[([^\]]*)\] ([^ ]*)\s+(?:class )?([^ ]*) - (.*)',
       field_map => [ [1,'timestamp_str'],[2,'thread'],[3,'category_bucket'],[4,'object'],[5,'message'] ],
       transforms => [ 'mask_ephemeral_port' ],
       time => { layout => 'iso_ms', precision => 'ms', tz => 'local', frac => 'fixed3' },
@@ -3715,21 +3720,27 @@ sub format_registry_specs {
       samples => [
         '2025-08-14 21:00:34.633 [vert.x-eventloop-thread-12] INFO  c.t.c.a.AlwaysOnHttpServerVerticle - Enabled fix for WebSocket compression sometimes causing frames to exceed maximum WebSocket frame size',
         '2025-08-14 21:00:35.100 [vert.x-eventloop-thread-3] INFO  c.t.c.a.AlwaysOnHttpServerVerticle - Request from 10.1.2.3:52344 completed processing in 152 milliseconds',
+        '2026-05-30 16:26:46.637 [vert.x-eventloop-thread-2] ERROR class c.t.c.a.AbstractClientEndpoint - Error encountered, closing WebSocket',
+        '2026-05-30 16:26:47.001 [vert.x-eventloop-thread-1] INFO  class c.t.c.a.AlwaysOnHttpServerVerticle - Server started',
       ],
       expect => [
         [ '2025-08-14 21:00:34', 'INFO', 'c.t.c.a.AlwaysOnHttpServerVerticle', undef, undef, undef, undef, 'vert.x-eventloop-thread-12', 'Enabled fix for WebSocket compression sometimes causing frames to exceed maximum WebSocket frame size', undef, undef, '0', '0' ],
         [ '2025-08-14 21:00:35', 'INFO', 'c.t.c.a.AlwaysOnHttpServerVerticle', undef, undef, undef, undef, 'vert.x-eventloop-thread-3', 'Request from 10.1.2.3:XXXXX completed processing in 152 milliseconds', undef, undef, '0', '0' ],
+        [ '2026-05-30 16:26:46', 'ERROR', 'c.t.c.a.AbstractClientEndpoint', undef, undef, undef, undef, 'vert.x-eventloop-thread-2', 'Error encountered, closing WebSocket', undef, undef, '0', '0' ],
+        [ '2026-05-30 16:26:47', 'INFO', 'c.t.c.a.AlwaysOnHttpServerVerticle', undef, undef, undef, undef, 'vert.x-eventloop-thread-1', 'Server started', undef, undef, '0', '0' ],
       ],
-      expect_outcomes => [ 0, 0 ] },
+      expect_outcomes => [ 0, 0, 2, 0 ] },
     # Integration Runtime: byte-identical line shape to Connection Server
     # (same Vert.x/logback encoder) but its dates are yyyy-dd-MM (#385).
     # Selected per file by provenance evidence (D47); its samples carry
-    # day tokens > 12 so the D24 gates prove the layout reads them.
+    # day tokens > 12 so the D24 gates prove the layout reads them. Its
+    # pattern stays identical to mt10's, the optional `class ` included
+    # (#682 D1, #771): the group scans one member per identical pattern.
     { name => 'mt10ir', slug => 'integration_runtime_standard', match_type => 15, scanned => 1, head_class => 'digit',
       variant_group => 'connection_server',
       filename => { stem => 'IntegrationRuntime-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', ext => '.log', placement => 'before',
                     samples => [ 'IntegrationRuntime-46b44bb3-cd86-44a6-a268-012144ff23af.log' ] },
-      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) \[([^\]]*)\] ([^ ]*)\s+([^ ]*) - (.*)',
+      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) \[([^\]]*)\] ([^ ]*)\s+(?:class )?([^ ]*) - (.*)',
       field_map => [ [1,'timestamp_str'],[2,'thread'],[3,'category_bucket'],[4,'object'],[5,'message'] ],
       transforms => [ 'mask_ephemeral_port' ],
       time => { layout => 'iso_ms_ddmm', precision => 'ms', tz => 'local', frac => 'fixed3' },
@@ -3739,13 +3750,15 @@ sub format_registry_specs {
         '2025-28-01 07:26:36.541 [vert.x-eventloop-thread-0] INFO  c.t.i.IntegrationRuntimeConfiguration - Reading from config file D:\THINGW~1\integration-runtime\integrationRuntime-settings.json.encrypted',
         '2025-28-01 07:26:36.635 [vert.x-eventloop-thread-0] INFO  c.t.s.SecurityManagerBootstrapper - initializing KeyStore provider',
         '2025-28-01 07:26:40.100 [vert.x-eventloop-thread-3] INFO  c.t.i.a.AlwaysOnHttpServerVerticle - Request from 10.1.2.3:52344 completed processing in 152 milliseconds',
+        '2023-14-06 20:58:13.027 [vert.x-worker-thread-3] ERROR class c.t.i.r.IntegrationEngine - Shutting Down Camel Runtime',
       ],
       expect => [
         [ '2025-28-01 07:26:36', 'INFO', 'c.t.i.IntegrationRuntimeConfiguration', undef, undef, undef, undef, 'vert.x-eventloop-thread-0', 'Reading from config file D:\THINGW~1\integration-runtime\integrationRuntime-settings.json.encrypted', undef, undef, '0', '0' ],
         [ '2025-28-01 07:26:36', 'INFO', 'c.t.s.SecurityManagerBootstrapper', undef, undef, undef, undef, 'vert.x-eventloop-thread-0', 'initializing KeyStore provider', undef, undef, '0', '0' ],
         [ '2025-28-01 07:26:40', 'INFO', 'c.t.i.a.AlwaysOnHttpServerVerticle', undef, undef, undef, undef, 'vert.x-eventloop-thread-3', 'Request from 10.1.2.3:XXXXX completed processing in 152 milliseconds', undef, undef, '0', '0' ],
+        [ '2023-14-06 20:58:13', 'ERROR', 'c.t.i.r.IntegrationEngine', undef, undef, undef, undef, 'vert.x-worker-thread-3', 'Shutting Down Camel Runtime', undef, undef, '0', '0' ],
       ],
-      expect_outcomes => [ 0, 0, 0 ] },
+      expect_outcomes => [ 0, 0, 0, 2 ] },
     # Windchill Workgroup Manager client logs: one line shape shared by the
     # genlwsc / uwgm_client / uwgm files (each file's own header block
     # declares `columns "date time tz msgtype logid tid area message"` and

@@ -1,0 +1,5 @@
+2023-14-06 20:58:11.500 [vert.x-worker-thread-3] ERROR class c.t.i.r.IntegrationEngine - Shutting Down Camel Runtime
+2023-14-06 20:58:12.001 [vert.x-worker-thread-3] INFO  c.t.i.r.IntegrationEngine - Stopping routes
+2023-14-06 20:58:13.027 [vert.x-worker-thread-3] ERROR class c.t.i.r.IntegrationEngine - Shutting Down Camel Runtime
+2023-14-06 20:58:13.500 [vert.x-worker-thread-4] INFO  class c.t.i.ThingworxEdgeVerticle - Shutting Down Thingworx Edge Verticle
+2023-14-06 20:58:14.100 [vert.x-worker-thread-3] INFO  c.t.i.r.IntegrationEngine - Camel Runtime stopped

@@ -1256,8 +1256,10 @@ scenario_connection_server_standard() {
     cat > "$log" <<'EOF'
 2025-08-14 21:00:34.633 [vert.x-eventloop-thread-12] INFO  c.t.c.a.AlwaysOnHttpServerVerticle - Enabled fix for WebSocket compression sometimes causing frames to exceed maximum WebSocket frame size
 2025-08-14 21:00:35.100 [vert.x-eventloop-thread-3] INFO  c.t.c.a.AlwaysOnHttpServerVerticle - Request from 10.1.2.3:52344 completed processing in 152 milliseconds
+2026-05-30 16:26:46.637 [vert.x-eventloop-thread-2] ERROR class c.t.c.a.AbstractClientEndpoint - Error encountered, closing WebSocket
+2026-05-30 16:26:47.001 [vert.x-eventloop-thread-1] INFO  class c.t.c.a.AlwaysOnHttpServerVerticle - Server started
 EOF
-    assert_registry_sample_scenario "$log" connection_server_standard 10 2
+    assert_registry_sample_scenario "$log" connection_server_standard 10 4
 }
 
 scenario_windchill_method_server() {
@@ -2419,6 +2421,67 @@ scenario_windchill_method_server_class_logger() {
         contract "$contract; the default failure rule in format_classification_resolve()"
 }
 
+# Connection Server and Integration Runtime lines whose logger is written
+# `class <name>`, beside lines in the usual shape (features/771-cxs-ir-class-
+# logger.md AC3, AC4; the logger is the class name, #682 D1). Each fixture
+# opens with a class line, carries two ERROR class lines and one INFO class
+# line with the level padded to two spaces, and two plain lines. Every line is
+# read by the file's own format: none is taken by thingworx_rac_client (whose
+# pattern reads the thread bracket as a level) and dropped at the category
+# gate, and the file binds its own format, not the one that took line 1.
+# -V filter-summary adds lines_read and excluded_other.
+assert_class_logger_scenario() {
+    local fixture="$1" staged_as="$2" slug="$3" mt="$4" contract="$5"
+    local log; stage_fixture "$fixture" "$staged_as" || return 0; log="$staged_path"
+    local out; out=$(run_format_detection "$log" -V filter-summary); check_run "$out"
+    assert_line "$out" pattern "^  format: $slug\$" \
+        asserts "A file whose first line has a logger written class <name> binds $slug, the format of its layout" \
+        produced_by "read_and_process_logs() in ltl; registry entry $mt in format_registry_specs()" \
+        contract "$contract"
+    assert_line "$out" pattern "^  formats: $slug\$" \
+        asserts "Every line of the file is read by $slug; no line is taken by another format" \
+        produced_by 'read_and_process_logs() in ltl (per-file formats)' \
+        contract "$contract"
+    assert_line "$out" pattern '^lines_read: 5$' \
+        asserts 'All five lines are read' \
+        produced_by 'emit_filter_summary_verbose() in ltl' \
+        contract "$contract"
+    assert_line "$out" pattern '^  matched_lines: 5$' \
+        asserts 'The three lines whose logger is written class <name> match like the other two' \
+        produced_by 'emit_format_detection_verbose() in ltl (per-file matched_lines field)' \
+        contract "$contract"
+    assert_line "$out" pattern '^  unmatched_lines: 0$' \
+        asserts 'No line of the file is left unmatched' \
+        produced_by 'emit_format_detection_verbose() in ltl (per-file unmatched_lines field)' \
+        contract "$contract"
+    assert_line "$out" pattern '^excluded_other: 0$' \
+        asserts 'No line is dropped at the category gate: a class line no longer yields its thread name as a level' \
+        produced_by 'emit_filter_summary_verbose() in ltl (the category gate in read_and_process_logs())' \
+        contract "$contract"
+    assert_line "$out" pattern '^lines_included: 5$' \
+        asserts 'All five lines are included' \
+        produced_by 'emit_filter_summary_verbose() in ltl' \
+        contract "$contract"
+    assert_line "$out" pattern '^failures: 2$' \
+        asserts 'The two ERROR lines, both written with class, are counted under their level: the default rule classifies each ERROR line as a failure' \
+        produced_by 'emit_format_detection_verbose() in ltl (classification sub-section, failures)' \
+        contract "$contract; the default failure rule in format_classification_resolve()"
+}
+
+scenario_connection_server_class_logger() {
+    current_scenario="connection-server-class-logger"
+    echo "[$current_scenario]"
+    assert_class_logger_scenario connection-server-class-logger.txt cxserver.1-99.log \
+        connection_server_standard mt10 'features/771-cxs-ir-class-logger.md AC3; #682 D1'
+}
+
+scenario_integration_runtime_class_logger() {
+    current_scenario="integration-runtime-class-logger"
+    echo "[$current_scenario]"
+    assert_class_logger_scenario integration-runtime-class-logger.txt IntegrationRuntime-00000000-0000-0000-0000-000000000000.log \
+        integration_runtime_standard mt10ir 'features/771-cxs-ir-class-logger.md AC4; #682 D1'
+}
+
 scenario_variant_mixed_legend() {
     current_scenario="variant-mixed-legend"
     echo "[$current_scenario]"
@@ -3066,6 +3129,8 @@ scenario_register tomcat9-ms \
                   windchill-method-server-bare \
                   windchill-method-server-renamed \
                   windchill-method-server-class-logger \
+                  connection-server-class-logger \
+                  integration-runtime-class-logger \
                   variant-mixed-legend \
                   wgm-client \
                   wgm-filename-family \
@@ -3145,6 +3210,8 @@ while read -r _scenario; do
         windchill-method-server-bare           ) scenario_windchill_method_server_bare ;;
         windchill-method-server-renamed        ) scenario_windchill_method_server_renamed ;;
         windchill-method-server-class-logger   ) scenario_windchill_method_server_class_logger ;;
+        connection-server-class-logger         ) scenario_connection_server_class_logger ;;
+        integration-runtime-class-logger       ) scenario_integration_runtime_class_logger ;;
         variant-mixed-legend                   ) scenario_variant_mixed_legend ;;
         wgm-client                             ) scenario_windchill_workgroup_manager ;;
         wgm-filename-family                    ) scenario_wgm_filename_family ;;

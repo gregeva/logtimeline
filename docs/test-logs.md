@@ -344,6 +344,7 @@ Fields: timestamp [L: level] [O: origin] [I: instance] [U: user] [S: session] [P
 | File | Format | Size | Lines | Use Case |
 |---|---|---|---|---|
 | `cxserver.1-16.log` … `cxserver.1-26.log` | `connection_server_standard` (`yyyy-MM-dd`) | 105MB each | ~1,000,000 each | Vert.x/logback platform log; multi-line payloads (about half the lines are continuation lines); the Connection Server member of the `connection_server` variant group |
+| `tests/fixtures/format-detection/connection-server-class-logger.txt` | `connection_server_standard` (synthetic, placeholders) | 560B | 5 | The fixture of the connection-server-class-logger scenario of `tests/validate-format-detection.sh`: three lines whose logger is written `class <name>`, the first line among them; every line read by the Connection Server format, the class name as the logger, two ERROR lines (#771) |
 
 ---
 
@@ -352,6 +353,7 @@ Fields: timestamp [L: level] [O: origin] [I: instance] [U: user] [S: session] [P
 |---|---|---|---|---|
 | `IntegrationRuntime-46b44bb3-….log` | `integration_runtime_standard` (`yyyy-dd-MM`) | 695KB | 5,416 | Byte-identical line shape to the Connection Server but dates are day-first; the only known true positive for the date-layout transposition (#385). Detection decides it from the sampled content (day tokens > 12) even when renamed; ten runtime sessions, 2023-06 → 2025-01 |
 | `integrationRuntime-logback.xml` | — | 466B | — | The producer's logback encoder configuration (shows the `yyyy-dd-MM` pattern) |
+| `tests/fixtures/format-detection/integration-runtime-class-logger.txt` | `integration_runtime_standard` (synthetic, placeholders, day-first dates) | 567B | 5 | The fixture of the integration-runtime-class-logger scenario of `tests/validate-format-detection.sh`: three lines whose logger is written `class <name>`, the first line among them; every line read by the Integration Runtime format, the class name as the logger, two ERROR lines (#771) |
 
 ---
 
