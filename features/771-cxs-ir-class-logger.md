@@ -8,7 +8,7 @@ Sub-issue of #730 (next-up bug fixes). Owning area: the `connection_server_stand
 
 ## Status
 
-Implementation. Acceptance criteria agreed by the architect (2026-12-06).
+Completion gate. Drop 1 is done on branch `771-cxs-ir-class-logger` (27e9d877); every criterion is met. Acceptance criteria agreed by the architect (2026-12-06).
 
 ## Requirement
 
@@ -56,20 +56,20 @@ which the architect said holds for #771 too (2026-12-05).
 
 ## Acceptance criteria (agreed by the architect, 2026-12-06)
 
-- [ ] AC1 (assertable): a Connection Server line and an Integration Runtime line whose
+- [x] AC1 (assertable): a Connection Server line and an Integration Runtime line whose
   logger is written `class <name>` are read with their level, thread, message and the
   class name as logger (#682 D1). Proven by each entry's samples and expect rows (the
   load-time gate) and `tests/validate-format-detection.sh`.
-- [ ] AC2 (assertable): the entries' existing samples give the same records; the
+- [x] AC2 (assertable): the entries' existing samples give the same records; the
   existing Connection Server and Integration Runtime scenarios still pass (the
   Connection Server registry-sample count moves from 2 to 3).
-- [ ] AC3 (assertable): a five-line Connection Server fixture opening with a `class`
+- [x] AC3 (assertable): a five-line Connection Server fixture opening with a `class`
   line, named `cxserver.1-99.log`, binds `connection_server_standard`: 5 read, 5
   included, 0 unmatched, 2 failures, no other format used. New scenario.
-- [ ] AC4 (assertable): the same for a five-line Integration Runtime fixture under
+- [x] AC4 (assertable): the same for a five-line Integration Runtime fixture under
   `integration_runtime_standard`, dates day-first. New scenario; it also fails if only
   one of the two patterns is changed.
-- [ ] AC5 (unassertable: `logs/` is untracked): on the CXS and Integration Runtime
+- [x] AC5 (unassertable: `logs/` is untracked): on the CXS and Integration Runtime
   corpus logs, `-V filter-summary` and `-V format-detection` are the same before and
   after; proven by before and after runs, recorded here.
 
@@ -78,3 +78,25 @@ which the architect said holds for #771 too (2026-12-05).
 - To #695 (a generic `java_ttll_datetime` entry; `features/log-format-registry.md`
   D65 replaces these two entries with file-name-selected members): the replacing
   members keep the `class <name>` tolerance and #682 D1.
+
+## Progress
+
+- **Drop 1 (27e9d877).** Both patterns accept `(?:class )?` before the logger, with
+  #682 D1 (logger = class name) named in the comment. mt10 gains an ERROR `class`
+  sample and an `INFO  class` sample (two-space padding); mt10ir an ERROR `class`
+  sample with a day-first date; each with its expect row, the logger without
+  `class`. `tests/validate-format-detection.sh`: the `connection-server-standard`
+  sample count moves from 2 to 4; new scenarios `connection-server-class-logger` and
+  `integration-runtime-class-logger` over fixtures
+  `tests/fixtures/format-detection/{connection-server,integration-runtime}-class-logger.txt`,
+  listed in `docs/test-logs.md`.
+  - On the unchanged `ltl` the Connection Server scenario fails 5 of 8 assertions (the
+    file binds `thingworx_rac_client`, `lines_included` 2 not 5) and the Integration
+    Runtime scenario 6 of 8 (`unmatched_lines` 1, `lines_included` 2); after the
+    change all 8 pass in each. The whole harness passes, 494 passed, 0 failed.
+  - The load-time gate holds AC1: an expect row with `class` in the logger dies with
+    "extraction parity failure for entry 'mt10' sample 4 field 'object'", exit 22.
+  - AC5: bare `-V` of `release/0.20.0`'s `ltl` against the branch's, on the 5 CXS
+    files (5,000,856 lines read, 2,486,928 included, `excluded_other` 0) and the
+    Integration Runtime file (5,416 read, 2,205 included): identical apart from
+    source line numbers, timing, memory and the version banner.
