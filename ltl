@@ -9490,7 +9490,7 @@ sub print_help_formats {
     ) . "\n";
     $out .= help_heading("KNOWN FORMATS");
     $out .= help_wrap(
-        "'event ledger' marks a format with maximum coverage of the operations it describes: every operation of that kind produces a line, so a rate computed over its lines is a rate over everything that happened. A diagnostics log records what a component chose to log, and is not one. A format that writes categories of its own - pause kinds, HTTP status families, a producer's own severity names - states them here; one that writes the usual severity names states nothing. A line whose category is none ltl recognises is not counted, and the end of the run names the category and how many lines carried it.",
+        "'event ledger' marks a format with maximum coverage of the operations it describes: every operation of that kind produces a line, so a rate computed over its lines is a rate over everything that happened. A diagnostics log records what a component chose to log, and is not one. A format that writes categories of its own - pause kinds, HTTP status families, a producer's own severity names - states them here; one that writes the usual severity names states nothing. A line whose category is none ltl recognises is not counted, and the end of the run names the category and how many lines carried it. A line that begins with a timestamp but that no format recognises is not included either, and the end of the run says how many there were and names each file with its first such line; a line with no timestamp at its start, such as a stack-trace frame continuing the line before it, is left out without a word.",
         indent       => 0,
         first_indent => 0,
     ) . "\n\n";
