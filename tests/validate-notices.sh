@@ -552,6 +552,7 @@ MIGRATED_KINDS=(
     "csv-message-column-absent=data_anomaly"
     "udm-csv-column-absent=your_options"
     "level-not-recognised=data_anomaly"
+    "line-not-matched=data_anomaly"
     "filter-excluded-no-value=figure_caveat"
     "directory-unreadable=data_anomaly"
     "byte-notations-differ=decision_taken_for_you"

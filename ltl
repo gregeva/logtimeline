@@ -593,6 +593,20 @@ my $total_lines_included = 0;
 # matching, counted per cause at the site that drops them. The -pr fold's
 # drops are $profile_dropped_samples. Reported by -V filter-summary.
 my $total_lines_unmatched = 0;
+# Unmatched lines that begin with a timestamp (features/682-method-server-
+# class-logger.md D2): a dated line no format read, the part of
+# $total_lines_unmatched the run reports in a notice. Continuation lines carry
+# no timestamp and are not counted here. Per file: [ lines, first line number ],
+# files in the order their first such line was read.
+my $total_lines_unmatched_timestamped = 0;
+my %unmatched_timestamped_by_file;
+my @unmatched_timestamped_files;
+my $timestamp_head_re;   # one pattern from the registry's timestamp heads, built by build_format_registry()
+# A line whose shape a format matched and which was then rejected (its date
+# cannot exist) matched a format: it is never in the count above. The
+# generated rejection sets this; the no-match site that follows reads and
+# clears it, and a held window line carries its own.
+my $format_shape_rejected = 0;
 my ( $excluded_time_window, $excluded_filter, $excluded_numeric, $excluded_other ) = ( 0, 0, 0, 0 );
 # Levels seen in the category position that the vocabulary does not carry, the
 # share of $excluded_other the category gate is responsible for. The line is
@@ -5643,7 +5657,7 @@ substr($timestamp_str, 19) = '';};
                          . qq{        return \$format_scan_sub->(\$_[0]) if \$signal > 0;\n};
         $impossible_src .= qq{        return ENTRY_PLACEHOLDER if \$signal < 0;\n} if defined $spec->{variant_group};
     }
-    $impossible_src .= qq{        \$timestamp_impossible_lines{\$format_current_file}{'$slug'}++ unless \$format_scan_validating;\n}
+    $impossible_src .= qq{        \$timestamp_impossible_lines{\$format_current_file}{'$slug'}++, \$format_shape_rejected = 1 unless \$format_scan_validating;\n}
                      . qq{        return undef;\n};
     push @src, qq{if (\$timestamp_str eq \$format_last_ts_str) { \$timestamp = \$format_last_ts_epoch; }
 else {
@@ -6067,6 +6081,39 @@ sub derive_format_constraints {
 # Live extraction closures bake the CLI-gated options; validation runs a
 # parallel default-configuration compile so the declared expected records
 # stay comparable regardless of flags.
+# The prefix of a pattern source through the close of its first capturing
+# group, that group made non-capturing: for an entry whose first capture is
+# its timestamp, the shape a line of the entry begins with. Escapes, character
+# classes and non-capturing groups are stepped over. Undef when the source has
+# no capturing group.
+sub format_timestamp_head_src {
+    my ($src) = @_;
+    my ($depth, $open_at, $open_depth, $in_class) = (0, undef, undef, 0);
+    my @c = split //, $src;
+    for (my $i = 0; $i < @c; $i++) {
+        my $ch = $c[$i];
+        if ($ch eq '\\') { $i++; next }
+        if ($in_class) { $in_class = 0 if $ch eq ']'; next }
+        if ($ch eq '[') {
+            $in_class = 1;
+            $i++ if ($c[$i + 1] // '') eq '^';
+            $i++ if ($c[$i + 1] // '') eq ']';
+            next;
+        }
+        if ($ch eq '(') {
+            $depth++;
+            ( $open_at, $open_depth ) = ( $i, $depth ) if !defined $open_at && ($c[$i + 1] // '') ne '?';
+            next;
+        }
+        if ($ch eq ')') {
+            return substr($src, 0, $open_at) . '(?:' . substr($src, $open_at + 1, $i - $open_at)
+                if defined $open_at && $depth == $open_depth;
+            $depth--;
+        }
+    }
+    return undef;
+}
+
 sub build_format_registry {
     my @specs = format_registry_specs();
 
@@ -6168,6 +6215,28 @@ sub build_format_registry {
                 unless $spec->{samples}[$i] =~ $patterns{ $spec->{name} };
         }
     }
+
+    # Timestamp heads (#682 D2): an entry whose first capture is its
+    # timestamp declares, in its pattern's prefix through that capture, the
+    # shape of a line that begins with its timestamp. The heads, each proven
+    # on the entry's own samples, are joined into the one pattern that tells
+    # an unmatched line beginning with a timestamp from a continuation line.
+    my (@heads, %head_seen);
+    for my $spec (grep { $_->{scanned} } @specs) {
+        next unless grep { $_->[0] == 1 && $_->[1] eq 'timestamp_str' } @{ $spec->{field_map} };
+        my $head = format_timestamp_head_src( $spec->{pattern_src} );
+        die "ltl: format registry: entry '$spec->{name}' maps its first capture to timestamp_str but its pattern has no anchored head through that capture (produced_by format_timestamp_head_src())\n"
+            unless defined $head && $head =~ /^\^/;
+        my $head_re = qr/$head/;
+        for my $sample (@{ $spec->{samples} }) {
+            die "ltl: format registry: a sample of '$spec->{name}' does not begin with its timestamp head (produced_by format_timestamp_head_src()):\n  $sample\n"
+                unless $sample =~ $head_re;
+        }
+        push @heads, substr($head, 1) unless $head_seen{$head}++;
+    }
+    die "ltl: format registry: no entry declares a timestamp head (produced_by build_format_registry())\n" unless @heads;
+    my $heads_src = '^(?:' . join('|', @heads) . ')';
+    $timestamp_head_re = qr/$heads_src/;
 
     # D24 gate 2: extraction parity — the default-config closure (same
     # write-direct shape production runs) must leave the record lexicals
@@ -7432,6 +7501,15 @@ sub note_unmatched_line {
     $total_lines_unmatched++;
 }
 
+# An unmatched line that begins with a timestamp (D2): counted per file, with
+# the file's first such line, and once for the run.
+sub note_unmatched_timestamped_line {
+    my ($in_file, $line_number) = @_;
+    my $f = $unmatched_timestamped_by_file{$in_file} //= do { push @unmatched_timestamped_files, $in_file; [ 0, $line_number ] };
+    $f->[0]++;
+    $total_lines_unmatched_timestamped++;
+}
+
 # Lines a criterion dropped after a format matched them, every cause summed:
 # the one computation -V filter-summary and benchmark-data both print.
 sub lines_excluded_total {
@@ -7447,6 +7525,7 @@ sub emit_filter_summary_verbose {
     push @verbose_output, "lines_read: $total_lines_read";
     push @verbose_output, "lines_unmatched: $total_lines_unmatched";
     push @verbose_output, "lines_unmatched_impossible_date: " . timestamp_impossible_total();
+    push @verbose_output, "lines_unmatched_timestamped: $total_lines_unmatched_timestamped";
     push @verbose_output, "lines_excluded: " . lines_excluded_total();
     push @verbose_output, "excluded_time_window: $excluded_time_window";
     push @verbose_output, "excluded_profile: $profile_dropped_samples";
@@ -19571,7 +19650,8 @@ sub read_and_process_logs {
                 my ($wentry) = format_registry_classify($wstripped);
                 $file_scan_attempts++;
                 $file_scan_failed++ unless $wentry;
-                push @window_held, [ $wline, $wentry ];
+                push @window_held, [ $wline, $wentry, $format_shape_rejected ];
+                $format_shape_rejected = 0;
             }
             # Fallback evidence (D53): with no sample, the held lines decide
             # the variants; held classifications are remapped to the new
@@ -19637,6 +19717,7 @@ sub read_and_process_logs {
                 my $held = shift @window_held;
                 $_ = $held->[0];
                 $window_entry = $held->[1];
+                $format_shape_rejected = $held->[2];
                 $from_window = 1;
                 $line_number = 0 if $line_number >= 0 && !$window_replay_started++;
             } else {
@@ -19756,6 +19837,8 @@ sub read_and_process_logs {
                 } elsif ($line_number == 1) {
                     $potential_csv_header = $_;     # Stash as potential CSV header
                     note_unmatched_line($in_file);  # metadata, matched to no format
+                    if ($format_shape_rejected) { $format_shape_rejected = 0 }
+                    elsif ($_ =~ $timestamp_head_re) { note_unmatched_timestamped_line($in_file, $line_number) }
                     next;
                 } elsif ($line_number == 2 && defined $potential_csv_header) {
                     # Validate: parse header, check that line 2 has matching field count
@@ -19765,6 +19848,7 @@ sub read_and_process_logs {
                         if (scalar @data_fields >= $header_count * 0.8) {
                             # Confirmed CSV: the block for this header, validated
                             # on the sample's rows (D9), processes line 2 as data.
+                            $format_shape_rejected = 0;   # line 2 is a CSV row, not a log line a format rejected
                             my $line2_ts = $data_fields[$csv_timestamp_col];
                             $line2_ts =~ s/^\s+|\s+$//g if defined $line2_ts;
                             my @rows = $csv_sample_lines
@@ -21012,6 +21096,8 @@ sub read_and_process_logs {
                 }
             } else {
                 note_unmatched_line($in_file);
+                if ($format_shape_rejected) { $format_shape_rejected = 0 }
+                elsif ($_ =~ $timestamp_head_re) { note_unmatched_timestamped_line($in_file, $line_number) }
             }
         }
         }
@@ -21106,6 +21192,27 @@ sub read_and_process_logs {
                     evidence  => [ map { "$_ (" . value_text( $tokens->{$_}, kind => 'count', budget => 'notice' ) . ( $tokens->{$_} == 1 ? ' line' : ' lines' ) . ')' }
                                    sort { $tokens->{$b} <=> $tokens->{$a} || $a cmp $b } keys %$tokens ] );
         }
+    }
+
+    # Surface the dated lines no format read (#682 D2, D3). A line that
+    # begins with a timestamp and matches no format is counted in LINES READ
+    # and not in LINES INCLUDED; continuation lines, which carry no
+    # timestamp, are left out of the count. One notice for the run, one
+    # evidence line per file naming its first such line, with the file's own
+    # count only when the notice covers more than one file.
+    if ($total_lines_unmatched_timestamped > 0) {
+        my $n        = $total_lines_unmatched_timestamped;
+        my $several  = @unmatched_timestamped_files > 1;
+        my $line_txt = sub { my ($k) = @_; value_text( $k, kind => 'count', budget => 'notice exact' ) . ( $k == 1 ? ' line' : ' lines' ) };
+        notice( kind => 'line-not-matched', category => 'data_anomaly',
+                statement => value_text( $n, kind => 'count', budget => $several ? 'notice exact' : 'notice' )
+                           . ( $n == 1 ? ' line begins with a timestamp but matches no format, so it is not included'
+                                       : ' lines begin with a timestamp but match no format, so they are not included' ),
+                evidence  => [ map {
+                                   my $f = $unmatched_timestamped_by_file{$_};
+                                   "$_ (" . ( $several ? $line_txt->( $f->[0] ) . ', ' : '' )
+                                   . 'first at line ' . value_text( $f->[1], kind => 'count', budget => 'notice exact' ) . ')'
+                               } @unmatched_timestamped_files ] );
     }
 
     # Surface how many lines a numeric filter removed solely because the line
