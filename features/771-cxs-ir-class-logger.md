@@ -8,7 +8,7 @@ Sub-issue of #730 (next-up bug fixes). Owning area: the `connection_server_stand
 
 ## Status
 
-Completion gate. Drop 1 is done on branch `771-cxs-ir-class-logger` (27e9d877); every criterion is met. Acceptance criteria agreed by the architect (2026-12-06).
+Merged. Drop 1 (27e9d877); every criterion met; completion gate passed on e3bd0547. Acceptance criteria agreed by the architect (2026-12-06).
 
 ## Requirement
 
@@ -106,3 +106,15 @@ which the architect said holds for #771 too (2026-12-05).
   file name proves the format. Measured on a three-line `cxserver.1-98.log` whose
   middle line ends the logger with `:`: `filename_evidence: stem=mt10`,
   `match_counts … mt2=1`, `excluded_other: 1`, `lines_included: 2`.
+
+## Completion gate (e3bd0547, 2026-12-06)
+
+- Full suite: 56 harnesses, 56 passed, 0 failed.
+- `single-day-access-log-standard`, 3 before/after pairs: total median 4.9 s before
+  (4.9 to 5.1), 4.9 s after (4.9 to 5.0); `calculate_statistics` 75 ms before
+  (75 to 75), 75 ms after (74 to 78); `rss_peak` median 104.1 MB before (103.8 to
+  104.9), 105.2 MB after (104.7 to 105.2), +1.0%, the ranges overlapping, all of it
+  in the unattributed remainder and no named structure growing; an access log
+  reaches neither changed entry.
+- `single-day-application-log-standard`, 1 pair: total 2.7 s to 2.7 s (-0.9%),
+  `rss_peak` 49.4 MB to 49.4 MB.
