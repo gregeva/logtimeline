@@ -4249,7 +4249,10 @@ sub format_registry_specs {
     # names may nest brackets (`[... Pool [Thread-21]]`), so the thread is
     # captured lazily up to the first `] ` that the logger/NDC/separator
     # tail follows (measured ~1.9x cheaper per matched line than the
-    # per-character `(?:\](?! )|[^\]])*` idiom). Local time, no offset.
+    # per-character `(?:\](?! )|[^\]])*` idiom). A logger some application
+    # classes write as `class <name>` is read as the class name, the word
+    # `class` matched and not kept (features/682-method-server-class-
+    # logger.md D1). Local time, no offset.
     # Stack-trace and property-dump continuation lines carry no timestamp
     # and match nothing, as for every other platform log. Rotation appends
     # `.YYYY-MM-DD_N` after the extension (log4j daily roll; date_n form).
@@ -4259,7 +4262,7 @@ sub format_registry_specs {
                                  'BackgroundMethodServerCAD-2507180624-9566-log4j.log', 'BackgroundMethodServerESI-2507180624-9559-log4j.log',
                                  'MethodServer-2507260852-2021933-log4j.log.2025-08-05_1', 'BackgroundMethodServer-2507260841-2492136-log4j.log.2025-08-04_6',
                                  'MethodServer.log', 'BackgroundMethodServerESI.log' ] },
-      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[.,]\d{3}) (\w+) +\[(.*?)\] (\S+) (\S*) - (.*)',
+      pattern_src => '^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[.,]\d{3}) (\w+) +\[(.*?)\] (?:class )?(\S+) (\S*) - (.*)',
       field_map => [ [1,'timestamp_str'],[2,'category_bucket'],[3,'thread'],[4,'object'],[5,'user'],[6,'message'] ],
       transforms => [],
       time => { layout => 'iso_ms', precision => 'ms', tz => 'local', frac => 'fixed3' },
@@ -4269,13 +4272,17 @@ sub format_registry_specs {
         '2025-07-18 04:46:41,354 INFO  [main] wt.method.server.startup  - Starting BackgroundMethodServer',
         '2025-07-18 08:19:31,762 ERROR [ActiveMQ Session Task-3] com.ptc.windchill.esi.txn.ESITransactionUtility wcadmin - Exception while fetching a transaction from the input parameters. (wt.federation.federationResource/109) wt.util.WTException: Unable to find target object "OR:wt.part.WTPart:123456789".',
         '2025-07-18 04:52:55,260 WARN  [JMX Monitor ThreadGroup<main> Executor Pool [Thread-21]] wt.jmx.notif.methodContextGauge  - Time=2025-07-18 04:52:55.257 +0000, Name=MethodContextsGaugeNotifier',
+        '2026-08-24 10:00:02,003 ERROR [DataSource Task Executor-1] class com.example.builders.DataUtility user01 - getDataValue(): Error',
+        '2026-08-24 10:00:05,006 ERROR [DataSource Task Executor-3] class com.example.builders.DataUtility  - getDataValue(): Error',
       ],
       expect => [
         [ '2025-07-18 04:46:41', 'INFO', 'wt.method.server.startup', undef, '', undef, undef, 'main', 'Starting BackgroundMethodServer', undef, undef, '0', '0' ],
         [ '2025-07-18 08:19:31', 'ERROR', 'com.ptc.windchill.esi.txn.ESITransactionUtility', undef, 'wcadmin', undef, undef, 'ActiveMQ Session Task-3', 'Exception while fetching a transaction from the input parameters. (wt.federation.federationResource/109) wt.util.WTException: Unable to find target object "OR:wt.part.WTPart:123456789".', undef, undef, '0', '0' ],
         [ '2025-07-18 04:52:55', 'WARN', 'wt.jmx.notif.methodContextGauge', undef, '', undef, undef, 'JMX Monitor ThreadGroup<main> Executor Pool [Thread-21]', 'Time=2025-07-18 04:52:55.257 +0000, Name=MethodContextsGaugeNotifier', undef, undef, '0', '0' ],
+        [ '2026-08-24 10:00:02', 'ERROR', 'com.example.builders.DataUtility', undef, 'user01', undef, undef, 'DataSource Task Executor-1', 'getDataValue(): Error', undef, undef, '0', '0' ],
+        [ '2026-08-24 10:00:05', 'ERROR', 'com.example.builders.DataUtility', undef, '', undef, undef, 'DataSource Task Executor-3', 'getDataValue(): Error', undef, undef, '0', '0' ],
       ],
-      expect_outcomes => [ 0, 2, 0 ] },
+      expect_outcomes => [ 0, 2, 0, 2, 2 ] },
     { name => 'mt11', slug => 'tw_edge_c_sdk', match_type => 11, scanned => 1, head_class => 'any',
       pattern_src => '^([^ ]+) (\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}:\d{2}[,.]\d+) (.*)',
       field_map => [ [1,'category_bucket'],[2,'timestamp_str'],[3,'message'] ],

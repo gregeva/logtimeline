@@ -1268,8 +1268,10 @@ scenario_windchill_method_server() {
 2025-07-18 04:46:41,354 INFO  [main] wt.method.server.startup  - Starting BackgroundMethodServer
 2025-07-18 08:19:31,762 ERROR [ActiveMQ Session Task-3] com.ptc.windchill.esi.txn.ESITransactionUtility wcadmin - Exception while fetching a transaction from the input parameters. (wt.federation.federationResource/109) wt.util.WTException: Unable to find target object "OR:wt.part.WTPart:123456789".
 2025-07-18 04:52:55,260 WARN  [JMX Monitor ThreadGroup<main> Executor Pool [Thread-21]] wt.jmx.notif.methodContextGauge  - Time=2025-07-18 04:52:55.257 +0000, Name=MethodContextsGaugeNotifier
+2026-08-24 10:00:02,003 ERROR [DataSource Task Executor-1] class com.example.builders.DataUtility user01 - getDataValue(): Error
+2026-08-24 10:00:05,006 ERROR [DataSource Task Executor-3] class com.example.builders.DataUtility  - getDataValue(): Error
 EOF
-    assert_registry_sample_scenario "$log" windchill_method_server 17 3
+    assert_registry_sample_scenario "$log" windchill_method_server 17 5
 }
 
 scenario_scan_telemetry() {
