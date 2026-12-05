@@ -54,6 +54,10 @@ matched by no format should be reported, so a count that leaves them out says so
   the line then groups with lines from the same class written without `class`;
   the word is an artefact of how the application writes the logger name, not part
   of its identity.
+  This holds for #771 as well (architect, 2026-12-05): a Connection Server or
+  Integration Runtime line whose logger is written `class <name>` carries the
+  class name as its logger. #771 takes this issue and this record as its
+  reference.
 
 ## Open items
 
