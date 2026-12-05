@@ -970,9 +970,9 @@ are settled in the planning that precedes implementation, not now.
 | #535 rates at fine bucket widths | a bucket too narrow for its rates to carry meaning (open: notice, figure change or documentation) | options; after read | figure caveat, with a remedy (widen the bucket) |
 | #582 regex specs for message options, misplaced pattern | a slash-delimited pattern given in the replacement slot is read as the pattern (its D9: "an informational message states the mistake and the run continues") | options | your options |
 | #582 regex specs for message options, zero match | an `-x`/`-d`/`-m` spec matched nothing (its D10, D12) | after read | your options, with a remedy (wrap a regex in slashes) |
-| #642 `-udm` default extraction | a value such as `1,000`, `0x10`, `Inf` (open: skip and report, or leave unmatched) | after read | data anomaly |
+| #642 `-udm` default extraction | a value such as `1,000`, `0x10`, `Inf` is skipped and reported (decided 2026-12-04, recorded in `features/638-udm-non-numeric-capture.md` § Hand-forward) | after read | data anomaly |
 | #685 unreadable durations | a line's duration cannot be read; the lines skipped are reported | after read | data anomaly |
-| #682 lines no format matched | lines read but matched by no format are reported | after read | data anomaly |
+| #682 lines no format matched | lines read that begin with a timestamp but that no format matched are reported (D2 in `features/682-method-server-class-logger.md`) | after read | data anomaly |
 | #686 long forms of `-st`/`-et` | `--start` or `--end` is used: deprecated | options | your options |
 | #581, #601 duplicated options | a deprecated duplicate option is used (open: whether a notice is the way) | options | your options |
 

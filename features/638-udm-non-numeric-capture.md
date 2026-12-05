@@ -281,6 +281,11 @@ Branch `638-udm-non-numeric-capture` from `release/0.18.5`.
   `$udm_number_re` (`-?\d+(?:\.\d+)?`), so a value written in another D6
   form is cut short or the line is not matched, with no notice. Filed by the
   architect's direction as its own issue, blocked by this one.
+  Its open question is decided (architect, 2026-12-04): a metric without a
+  `/regex/` treats a value that is not a number, such as `rows=1,000`, the
+  way a `/regex/` capture is treated under D1 and D3: the line matches, the
+  value is skipped and reported, never left unmatched. Rationale: one rule for
+  both kinds of metric, and the analyst sees what was skipped.
 
 ## Acceptance criteria
 
