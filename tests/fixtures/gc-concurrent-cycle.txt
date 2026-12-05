@@ -1,0 +1,8 @@
+[2025-04-05T11:10:47.867+0000][info][gc] Using G1
+[2025-04-05T11:10:48.012+0000][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 2433M->66M(49152M) 18.406ms
+[2025-04-05T11:10:50.290+0000][info][gc] GC(2) Concurrent Mark Cycle
+[2025-04-05T11:10:50.305+0000][info][gc] GC(2) Pause Remark 74M->74M(320M) 2.422ms
+[2025-04-05T11:10:50.309+0000][info][gc] GC(2) Pause Cleanup 82M->82M(320M) 0.204ms
+[2025-04-05T11:10:50.312+0000][info][gc] GC(2) Concurrent Mark Cycle 22.104ms
+[2025-04-05T11:11:20.100+0000][info][gc] GC(5) Concurrent Undo Cycle
+[2025-04-05T11:11:20.104+0000][info][gc] GC(5) Concurrent Undo Cycle 3.812ms
