@@ -27,33 +27,57 @@ another format whose line shape it only resembles."
 | The scan | each line is tried against the entries in move-to-front order; "Lines matching nothing (continuation lines) pay the full scan under any ordering" | same, D20 |
 | Spring Boot lines | "Spring Boot lines are never claimed by `thingworx_rac_client` (#696). A requirement only" | same, D68 |
 
-**How the design reads a line** (`features/58-format-registry-staged-detection.md`
-§ R2, D20 and D26, all locked; `features/log-format-registry.md` D45, D47):
+**How the design reads a file** (read 2026-12-07 from `features/log-format-registry.md`
+D20, D26, D44 to D53, D60, I1, N1 to N9, F1, F10;
+`features/58-format-registry-staged-detection.md` § R2; `docs/architecture-patterns.md`
+§ Declarative format registry; checked against `-V format-registry` and
+`-V format-detection` on the issue's `cxserver.1-98.log`):
 
-1. At startup, every entry's samples are tried against every other entry's pattern;
-   an entry whose pattern also matches another's samples is the more general one and
-   is pinned behind it (D26, "Unconstrained MTF is forbidden (misclassifies)"). The
-   RAC client entry is pinned behind the ThingWorx entries and the Connection Server
-   group.
-2. Before a file's first line, its name and a sample of its lines are read. The name
-   and the sample choose the member of a group of formats sharing one pattern
-   (Connection Server or Integration Runtime: D47); `confidence` is the confidence of
-   that choice. The format that matched most sampled lines goes to the front of the
-   scan order, with the entries pinned ahead of it.
-3. Each line is tried against the entries in that order; the first match reads it,
-   and moves to the front with the entries pinned ahead of it (D20, D26). R2: "D13's
-   multi-format/fallback contract falls out of the structure: no separate fallback
-   path — a line failing the front pattern scans deeper".
+1. **Startup: the ordering constraints.** Every entry's sample lines are tried
+   against every other entry's pattern. An entry whose pattern also matches another
+   group's samples is the more general one and is pinned behind it, permanently, in
+   every scan order (D26: "Unconstrained MTF is forbidden (misclassifies)"; F1: the
+   group, not the member, is the unit). `-V format-registry` shows
+   `ancestors: mt2 <- mt1std,connection_server,mt16,mt1gen`: the RAC client entry
+   always sits behind the ThingWorx, Connection Server and Workgroup Manager
+   entries. Nothing is compiled at startup (D60).
+2. **Before a file's first line: the sampling pass** (D53). A few kilobytes are read
+   from the front, middle and end of the file through a separate handle, and each
+   sampled line is classified. From these lines and the file name:
+   - **Variant selection** (D47, I1): within a group of entries sharing one pattern
+     (Connection Server or Integration Runtime), the file name (stem 3.0, extension
+     1.0, …), the content probes (an impossible date under a layout, timestamps out
+     of order) and the standing credit of the default decide which member fills
+     the group's slot for this file. `confidence` is that member's share of the
+     group's scores: it measures the choice between the members, not whether the
+     file is in this format.
+   - **Election** (D60, F10): the group that matched the most sampled lines goes to
+     the front of the scan order, together with the groups it is pinned behind, and
+     the scan sub for that order is compiled (or taken from the cache).
+3. **Each line: move-to-front scan** (D20, D26). The generated scan sub tries the
+   entries in the current order; the first that matches reads the line, and moves to
+   the front with the groups it is pinned behind. A line matching nothing is
+   unmatched, having paid the full scan. R2: "a line failing the front pattern scans
+   deeper; a format shift reorders the array", which is how a file that changes
+   format part way through is read with no separate fallback; the console lists
+   every format found in a file (D50).
+4. **During the read: the probes.** When a line's timestamp differs from the
+   previous line's, the probes run again and may change the group's member mid-file
+   (a flip, N5); the line is then re-scanned under the new member.
+5. **The override:** `-lf` restricts the scan, for every file in the run, to the
+   entries carrying the named format; no sample, no selection, no move-to-front
+   (D49, N9).
 
-On the issue's `cxserver.1-98.log`, `-V format-detection` shows the order
-`mt10,mt1std,mt16,mt1gen,mt2,…`: the middle line fails the Connection Server
-pattern, then the three ThingWorx and Workgroup Manager patterns, and the RAC client
-pattern is the first to match. This is the design working as recorded. D26 keeps a
-general pattern from taking a line a specific one matches; no record covers a line
-the specific one rejects, and the file name is not part of the scan: it chooses
-between same-pattern members and weights confidence (D45: "it never contradicts").
-#512 (WGM lines read by another format) met the same behaviour: "The filename
-evidence points at the right entry; the pattern that matches wins anyway."
+On `cxserver.1-98.log`: the name selects `mt10` for the Connection Server group;
+election puts that group first; the order is `mt10,mt1std,mt16,mt1gen,mt2,…`. Line 2
+fails the first four and the RAC client entry is the first to match, as step 3
+provides. D26 keeps a general pattern from taking a line a specific one matches; no
+record covers a line the specific one rejects, and the file name takes part in
+selecting a group's member and in election only, never in which entries a line is
+tried against (D45: "it never contradicts"). #512 (WGM lines read by another format)
+met the same behaviour: "The filename evidence points at the right entry; the
+pattern that matches wins anyway."
+
 
 
 ## Findings (0.20.0-773, before any change)
