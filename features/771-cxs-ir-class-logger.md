@@ -100,12 +100,6 @@ which the architect said holds for #771 too (2026-12-05).
     files (5,000,856 lines read, 2,486,928 included, `excluded_other` 0) and the
     Integration Runtime file (5,416 read, 2,205 included): identical apart from
     source line numbers, timing, memory and the version banner.
-- Filed as #773 (architect, 2026-12-06), under #730 and taken next: any other line of
-  a Connection Server file that the Connection Server format rejects is still read by
-  `thingworx_rac_client`, the thread taken for an unrecognised level, although the
-  file name proves the format. Measured on a three-line `cxserver.1-98.log` whose
-  middle line ends the logger with `:`: `filename_evidence: stem=mt10`,
-  `match_counts … mt2=1`, `excluded_other: 1`, `lines_included: 2`.
 
 ## Completion gate (e3bd0547, 2026-12-06)
 
