@@ -27,19 +27,34 @@ another format whose line shape it only resembles."
 | The scan | each line is tried against the entries in move-to-front order; "Lines matching nothing (continuation lines) pay the full scan under any ordering" | same, D20 |
 | Spring Boot lines | "Spring Boot lines are never claimed by `thingworx_rac_client` (#696). A requirement only" | same, D68 |
 
-**Finding: the per-line fallback diverges from D13 and D44.** D13 (recorded in the
-2026-05-09 planning session) makes the fallback conditional: "Detect once, fall back
-to per-line on low-confidence." D44: "the current best candidate is what the file is
-read with". The build made it unconditional: `features/58-format-registry-staged-detection.md`
-R2, "D13's multi-format/fallback contract falls out of the structure: no separate
-fallback path — a line failing the front pattern scans deeper", and A8, an audit of
-the code as built, "Today there is no lock: detection is per-line, and the per-file
-binding is observability-only … every line still runs the full cascade". On the
-issue's `cxserver.1-98.log`, `-V format-detection` reads `selected: mt10`,
-`selection_basis: evidence`, `confidence: 0.75`, yet the middle line is read by the
-RAC client entry. #512 (WGM lines read by another format) was the same divergence,
-in its words: "The filename evidence points at the right entry; the pattern that
-matches wins anyway."
+**How the design reads a line** (`features/58-format-registry-staged-detection.md`
+§ R2, D20 and D26, all locked; `features/log-format-registry.md` D45, D47):
+
+1. At startup, every entry's samples are tried against every other entry's pattern;
+   an entry whose pattern also matches another's samples is the more general one and
+   is pinned behind it (D26, "Unconstrained MTF is forbidden (misclassifies)"). The
+   RAC client entry is pinned behind the ThingWorx entries and the Connection Server
+   group.
+2. Before a file's first line, its name and a sample of its lines are read. The name
+   and the sample choose the member of a group of formats sharing one pattern
+   (Connection Server or Integration Runtime: D47); `confidence` is the confidence of
+   that choice. The format that matched most sampled lines goes to the front of the
+   scan order, with the entries pinned ahead of it.
+3. Each line is tried against the entries in that order; the first match reads it,
+   and moves to the front with the entries pinned ahead of it (D20, D26). R2: "D13's
+   multi-format/fallback contract falls out of the structure: no separate fallback
+   path — a line failing the front pattern scans deeper".
+
+On the issue's `cxserver.1-98.log`, `-V format-detection` shows the order
+`mt10,mt1std,mt16,mt1gen,mt2,…`: the middle line fails the Connection Server
+pattern, then the three ThingWorx and Workgroup Manager patterns, and the RAC client
+pattern is the first to match. This is the design working as recorded. D26 keeps a
+general pattern from taking a line a specific one matches; no record covers a line
+the specific one rejects, and the file name is not part of the scan: it chooses
+between same-pattern members and weights confidence (D45: "it never contradicts").
+#512 (WGM lines read by another format) met the same behaviour: "The filename
+evidence points at the right entry; the pattern that matches wins anyway."
+
 
 ## Findings (0.20.0-773, before any change)
 
@@ -79,7 +94,7 @@ matches wins anyway."
 
 | Option | What it does | What it does not do | Records it changes |
 |---|---|---|---|
-| O1: a file proven by its name is read only by the entries its name proves | Fixes every row of the table above and any later permissive entry; rejected lines are unmatched, the dated ones reported by the dated-unmatched-line notice | Nothing for files whose name proves nothing (renamed files, Spring Boot); a rejected access line stays silent (it does not begin with a timestamp) | None changed: it restores D13's conditional fallback for files whose detection is confident; D13 does not define "low confidence", so where the line falls is a decision |
+| O1: a file proven by its name is read only by the entries its name proves | Fixes every row of the table above and any later permissive entry; rejected lines are unmatched, the dated ones reported by the dated-unmatched-line notice | Nothing for files whose name proves nothing (renamed files, Spring Boot); a rejected access line stays silent (it does not begin with a timestamp) | Adds a rule the design does not have: the name restricts the scan, which D45 and D47 do not give it, and R2's fallback no longer reaches other formats for a proven file |
 | O2: narrow the RAC client pattern | Stops it reading a thread or a message token as a level, in every file | The general case: the next permissive entry repeats it; the corpus holds no RAC client line to say what its real shape is | A decision on the RAC client's line shape |
 | O3: report only | The unrecognised-level notice names the format that read the line | Lines are still left out; does not meet the issue's Expected | none |
 
