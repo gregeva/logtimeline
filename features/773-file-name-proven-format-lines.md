@@ -30,7 +30,8 @@ another format whose line shape it only resembles."
 **How the design reads a file** (read 2026-12-07 from `features/log-format-registry.md`
 D20, D26, D44 to D53, D60, I1, N1 to N9, F1, F10;
 `features/58-format-registry-staged-detection.md` § R2; `docs/architecture-patterns.md`
-§ Declarative format registry; checked against `-V format-registry` and
+§ Declarative format registry, § Generated code compiled from source strings,
+§ Timestamp acceptance, § Hot-loop discipline (the whole file read 2026-12-07); D70 to D72; checked against `-V format-registry` and
 `-V format-detection` on the issue's `cxserver.1-98.log`):
 
 1. **Startup: the ordering constraints.** Every entry's sample lines are tried
@@ -62,8 +63,13 @@ D20, D26, D44 to D53, D60, I1, N1 to N9, F1, F10;
    format part way through is read with no separate fallback; the console lists
    every format found in a file (D50).
 4. **During the read: the probes.** When a line's timestamp differs from the
-   previous line's, the probes run again and may change the group's member mid-file
-   (a flip, N5); the line is then re-scanned under the new member.
+   previous line's, the probes run in the generated block's timestamp memo-miss
+   branch. In a group whose members read different day/month orders (Connection
+   Server and Integration Runtime), only D72 changes the member: each line valid
+   only in the other order adds to a bucket that fades as lines are read, and at
+   5 such lines the file switches order and the line is re-read; below it the line
+   is not matched and counted (D71). In every other group a probe signal re-ranks
+   the members (N5). `docs/architecture-patterns.md` § Timestamp acceptance.
 5. **The override:** `-lf` restricts the scan, for every file in the run, to the
    entries carrying the named format; no sample, no selection, no move-to-front
    (D49, N9).
