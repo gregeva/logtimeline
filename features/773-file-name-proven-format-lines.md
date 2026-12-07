@@ -82,9 +82,10 @@ pattern that matches wins anyway."
 
 ## Findings (0.20.0-773, before any change)
 
-- **What a file name does today.** It selects the variant group member and moves
-  the sample's winner to the front of the scan order. It removes no entry from the
-  scan; every line is still tried against every entry. The only restriction that
+- **What a file name does today.** It weighs in selecting a group's member
+  (step 2); election, which fronts a group, counts sampled lines and does not read the
+  name. Neither removes an entry from the scan: a line any entry rejects goes on to
+  the next (step 3). The only restriction that
   exists is `-lf`, run-wide.
 - **Who is exposed.** The ThingWorx RAC client entry (`thingworx_rac_client`) takes
   any line beginning with an ISO timestamp with dot milliseconds and carrying a
